@@ -17,6 +17,8 @@ set(SOURCES
   src/timeProvider.cpp
   src/stringsProvider.cpp
   src/homeStub.cpp
+  src/menuGUI.cpp
+  src/keyboardProvider.cpp
 )
 
 

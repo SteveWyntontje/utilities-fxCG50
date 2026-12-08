@@ -1,23 +1,13 @@
-#include "compat.hpp"
-#include "compat.hpp"
-#include "compat.hpp"
-#include "compat.hpp"
-#include "compat.hpp"
-#include "compat.hpp"
-#include "compat.hpp"
-#include "compat.hpp"
-#include "compat.hpp"
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
 
+#include "compat.hpp"
 #include "menuGUI.hpp"
 #include "keyboardProvider.hpp"
 #include "graphicsProvider.hpp"
 #include "settingsProvider.hpp"
 #include "stringsProvider.hpp"
-
-typedef scrollbar TScrollbar;
 
 int doMenu(Menu* menu, MenuItemIcon* icontable) {
   /* returns an integer depending on what the user did.
@@ -41,7 +31,6 @@ int doMenu(Menu* menu, MenuItemIcon* icontable) {
     menu->scroll = menu->selection -1;
   
   while(1) {
-    if(menu->statusText != NULL) DefineStatusMessage(menu->statusText, 1, 0, 0);
     // Clear the area of the screen we are going to draw on
     if(0 == menu->pBaRtR)
       drawRectangle(18*(menu->startX-1), 24*(menu->miniMiniTitle ? itemsStartY:menu->startY),
@@ -59,42 +48,21 @@ int doMenu(Menu* menu, MenuItemIcon* icontable) {
           menuitem += 2;
         }
         menuitem += strncpy_retlen(menuitem, menu->items[curitem].text, 67);
-        if(menu->items[curitem].type != MENUITEM_SEPARATOR) {
-          // make sure we have a string big enough to have background when item is selected:          
-          // MB_ElementCount is used instead of strlen because multibyte chars count as two with
-          // strlen, while graphically they are just one char, making fillerRequired become wrong
-          int fillerRequired = menu->width +
-                               // if the menu has the full width,
-                               // fill the half-character at the end of the screen:
-                               (menu->width == 21 ? 1 : 0) -
-                               MB_ElementCount(menu->items[curitem].text) -
-                               (menu->type == MENUTYPE_MULTISELECT ? 2 : 0);
-          for(int i = 0; i < fillerRequired; i++) {
-            *menuitem = ' ';
-            menuitem++;
-          }
-          *menuitem = 0;
-          mPrintXY(menu->startX, curitem+itemsStartY-menu->scroll, menuitemarr,
-                   menu->selection == curitem+1 ? TEXT_MODE_INVERT:TEXT_MODE_TRANSPARENT_BACKGROUND,
-                   menu->items[curitem].color);
-        } else {
-          int textX = (menu->startX-1) * 18;
-          int textY = curitem*24+itemsStartY*24-menu->scroll*24-24+6;
-          clearLine(menu->startX, curitem+itemsStartY-menu->scroll,
-                    menu->selection == curitem+1 ?
-                          textColorToFullColor(menu->items[curitem].color) : COLOR_WHITE);
-          drawLine(textX, textY+24-4, LCD_WIDTH_PX-2, textY+24-4, COLOR_GRAY);
-          PrintMini(&textX, &textY, menuitemarr, 0, 0xFFFFFFFF, 0, 0, 
-                    menu->selection == curitem+1 ?
-                          COLOR_WHITE : textColorToFullColor(menu->items[curitem].color),
-                    menu->selection == curitem+1 ?
-                          textColorToFullColor(menu->items[curitem].color) : COLOR_WHITE,
-                    1, 0);
+        {
+          int row = curitem+itemsStartY-menu->scroll;
+          int selected = menu->selection == curitem+1;
+          int left = (menu->startX-1)*18;
+          int full = textColorToFullColor(menu->items[curitem].color);
+          if(selected) drawRectangle(left, row*24, menu->width*18, 24, full);
+          mPrintXY(menu->startX, row, menuitemarr, TEXT_MODE_TRANSPARENT_BACKGROUND,
+                   selected ? TEXT_COLOR_WHITE : menu->items[curitem].color);
+          if(menu->items[curitem].type == MENUITEM_SEPARATOR)
+            drawLine(left, row*24+20, LCD_WIDTH_PX-2, row*24+20, COLOR_GRAY);
         }
         // deal with menu items of type MENUITEM_CHECKBOX
         if(menu->items[curitem].type == MENUITEM_CHECKBOX) {
           mPrintXY(menu->startX+menu->width-1,curitem+itemsStartY-menu->scroll,
-                   menu->items[curitem].value == MENUITEM_VALUE_CHECKED ? "\xe6\xa9" : "\xe6\xa5",
+                   menu->items[curitem].value == MENUITEM_VALUE_CHECKED ? "[x]" : "[ ]",
                    menu->selection == curitem+1 ?
                        TEXT_MODE_INVERT : (menu->pBaRtR == 1 ?
                                            TEXT_MODE_TRANSPARENT_BACKGROUND : TEXT_MODE_NORMAL),
@@ -117,29 +85,24 @@ int doMenu(Menu* menu, MenuItemIcon* icontable) {
           }
           if (menu->items[curitem].isselected) {
             if (menu->selection == curitem+1) {
-              mPrintXY(menu->startX, curitem+itemsStartY-menu->scroll, "\xe6\x9b",
+              mPrintXY(menu->startX, curitem+itemsStartY-menu->scroll, ">",
                        TEXT_MODE_TRANSPARENT_BACKGROUND,
                        menu->items[curitem].color == TEXT_COLOR_GREEN ?
                               TEXT_COLOR_BLUE : TEXT_COLOR_GREEN);
             } else {
-              mPrintXY(menu->startX, curitem+itemsStartY-menu->scroll, "\xe6\x9b",
+              mPrintXY(menu->startX, curitem+itemsStartY-menu->scroll, ">",
                        TEXT_MODE_NORMAL, TEXT_COLOR_PURPLE);
             }
           }
         }
       }
       if (showScrollbar) {
-        TScrollbar sb;
-        sb.I1 = 0;
-        sb.I5 = 0;
-        sb.indicatormaximum = menu->numitems;
-        sb.indicatorheight = itemsHeight;
-        sb.indicatorpos = menu->scroll;
-        sb.barheight = itemsHeight*24;
-        sb.bartop = (itemsStartY-1)*24;
-        sb.barleft = menu->startX*18+menu->width*18 - 18 - (menu->scrollout ? 0 : 5);
-        sb.barwidth = 6;
-        Scrollbar(&sb);
+        int left = menu->startX*18+menu->width*18 - 18 - (menu->scrollout ? 0 : 5);
+        int top = itemsStartY*24;
+        int h = itemsHeight*24;
+        drawRectangle(left, top, 6, h, COLOR_LIGHTGRAY);
+        drawRectangle(left, top + h*menu->scroll/menu->numitems, 6,
+                      h*itemsHeight/menu->numitems, COLOR_GRAY);
       }
       if(menu->type==MENUTYPE_MULTISELECT && menu->fkeypage == 0)
         drawFkeyLabels(0x0037); // SELECT (white)
@@ -150,18 +113,16 @@ int doMenu(Menu* menu, MenuItemIcon* icontable) {
     if(showTitle) {
       if(menu->miniMiniTitle) {
         int textX = 0, textY=(menu->startY-1)*24;
-        PrintMiniMini(&textX, &textY, menu->title, 16, menu->titleColor, 0);
+        dtext(textX, textY+24, textColorToFullColor(menu->titleColor), menu->title);
       } else
         mPrintXY(menu->startX, menu->startY, menu->title, TEXT_MODE_TRANSPARENT_BACKGROUND,
                  menu->titleColor);
       if(menu->subtitle != NULL) {
-        int textX=(MB_ElementCount(menu->title)+menu->startX-1)*18+10, textY=6;
-        PrintMini(&textX, &textY, menu->subtitle, 0, 0xFFFFFFFF, 0, 0,
-                  COLOR_BLACK, COLOR_WHITE, 1, 0);
+        int textX=((int)strlen(menu->title)+menu->startX-1)*18+10, textY=6;
+        dtext(textX, textY+24, COLOR_BLACK, menu->subtitle);
       }
     }
     if(menu->darken) {
-      DrawFrame(COLOR_BLACK);
       invertArea(menu->startX*18-18, menu->startY*24,
                  menu->width*18-(menu->scrollout || !showScrollbar ? 0 : 5), menu->height*24);
     }
@@ -279,9 +240,13 @@ int doMenu(Menu* menu, MenuItemIcon* icontable) {
         if(menu->numitems>=13) {menu->selection = 13; return MENU_RETURN_SELECTION; }
         break;
       case KEY_CHAR_SIN:
+        if(menu->numitems>=14) {menu->selection = 14; return MENU_RETURN_SELECTION; }
+        break;
       case KEY_CHAR_COS:
+        if(menu->numitems>=15) {menu->selection = 15; return MENU_RETURN_SELECTION; }
+        break;
       case KEY_CHAR_TAN:
-        if(menu->numitems>=(key-115)) {menu->selection = (key-115); return MENU_RETURN_SELECTION; }
+        if(menu->numitems>=16) {menu->selection = 16; return MENU_RETURN_SELECTION; }
         break;
       case KEY_CHAR_FRAC:
         if(menu->numitems>=17) {menu->selection = 17; return MENU_RETURN_SELECTION; }
@@ -290,8 +255,10 @@ int doMenu(Menu* menu, MenuItemIcon* icontable) {
         if(menu->numitems>=18) {menu->selection = 18; return MENU_RETURN_SELECTION; }
         break;
       case KEY_CHAR_LPAR:
+        if(menu->numitems>=19) {menu->selection = 19; return MENU_RETURN_SELECTION; }
+        break;
       case KEY_CHAR_RPAR:
-        if(menu->numitems>=(key-21)) {menu->selection = (key-21); return MENU_RETURN_SELECTION; }
+        if(menu->numitems>=20) {menu->selection = 20; return MENU_RETURN_SELECTION; }
         break;
       case KEY_CHAR_COMMA:
         if(menu->numitems>=21) {menu->selection = 21; return MENU_RETURN_SELECTION; }
@@ -321,10 +288,10 @@ int closeMsgBox(int yesno, int msgY) {
   // if yesno is true, returns 1 on yes and 0 on no.
   // else, waits for user to exit a simple info box, and calls MsgBoxPop for you!
   // draws appropriate message(s) at provided locations
-  if(!yesno) PrintXY_2(TEXT_MODE_NORMAL, 1, msgY, 2, TEXT_COLOR_BLACK); // press exit message
+  if(!yesno) mPrintXY(3, msgY, "Press: [EXIT]", TEXT_MODE_TRANSPARENT_BACKGROUND, TEXT_COLOR_BLACK);
   else {
-    PrintXY_2(TEXT_MODE_NORMAL, 1, msgY, 3, TEXT_COLOR_BLACK); // yes, F1
-    PrintXY_2(TEXT_MODE_NORMAL, 1, msgY+1, 4, TEXT_COLOR_BLACK); // no, F6
+    mPrintXY(3, msgY, "Yes: [F1]", TEXT_MODE_TRANSPARENT_BACKGROUND, TEXT_COLOR_BLACK);
+    mPrintXY(3, msgY+1, "No: [F6]", TEXT_MODE_TRANSPARENT_BACKGROUND, TEXT_COLOR_BLACK);
   }
   int key;
   while(1) {
