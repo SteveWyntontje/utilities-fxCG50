@@ -1,16 +1,7 @@
-#include <fxcg/display.h>
-#include <fxcg/file.h>
-#include <fxcg/keyboard.h>
-#include <fxcg/system.h>
-#include <fxcg/misc.h>
-#include <fxcg/app.h>
-#include <fxcg/serial.h>
-#include <fxcg/rtc.h>
-#include <fxcg/heap.h>
+#include "compat.hpp"
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <math.h>
 #include <alloca.h>
 #include <setjmp.h>
 
@@ -34,40 +25,15 @@ int main()
 {
   // Add-in entry point
   
-  if(setjmp(utilities_return)) {
-    // we are returning from RunMat after the calc was locked.
-    // turn off blinking cursor and clear strange keys remapping
-    Cursor_SetFlashOff();
-    Bkey_ClrAllFlags();
-    /* according to Simon, the following two syscalls shouldn't be called unless an add-in is
-     * "run from RAM". he says in the INSIGHT source code that the built-in apps remap the value of
-     * fkeys. This appears to be true. INSIGHT only remaps when running from RAM.
-     * Apparently the OS clears the key mapping when starting a new add-in, which makes sense
-     * since the OS isn't here to help us, we must clear manually.
-     * still, his comment about there being a "host" and an add-in being run from RAM doesn't seem
-     * to apply here.
-     */
-    static const unsigned int default_fkeys[] = {0x0000FFFF,0,0x0000FFFF,0,0x0000FFFF,0,0x0000FFFF,
-                                                 0,0x0000FFFF,0,0x0000FFFF,0 };
-    Set_FKeys1(0, (unsigned int*)default_fkeys);
-    Set_FKeys2(0);
-    Bdisp_EnableColor(1);
-    // workaround to enable color: we must use GetKey once, otherwise color might not be enabled
-    Keyboard_PutKeycode( -1, -1, KEY_CTRL_EXIT);
-    int key;
-    GetKey(&key);
-  }
-  VRAM_base = (color_t*)GetVRAMAddress();
-  // disable Catalog function throughout the add-in, as we don't know how to make use of it:
-  Bkey_SetAllFlags(0x80);
+  // returning here just restarts the main flow
+  setjmp(utilities_return);
+  VRAM_base = gint_vram;
   //Load settings
   loadSettings();
   
   // Adjust UI and HW values according to settings
   // Set brightness if setting is set
   setBrightnessToStartupSetting();
-  Bdisp_EnableColor(1);
-  DefineStatusAreaFlags(3, SAF_BATTERY | SAF_TEXT | SAF_GLYPH | SAF_ALPHA_SHIFT, 0, 0);
   
   if(!getSetting(SETTING_ACTIVATION_STATUS)) {
     firstRunWizard();

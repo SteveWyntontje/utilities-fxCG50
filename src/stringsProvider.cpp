@@ -1,16 +1,15 @@
-#include <fxcg/display.h>
-#include <fxcg/file.h>
-#include <fxcg/keyboard.h>
-#include <fxcg/system.h>
-#include <fxcg/misc.h>
-#include <fxcg/app.h>
-#include <fxcg/serial.h>
-#include <fxcg/rtc.h>
-#include <fxcg/heap.h>
+#include "compat.hpp"
+#include "compat.hpp"
+#include "compat.hpp"
+#include "compat.hpp"
+#include "compat.hpp"
+#include "compat.hpp"
+#include "compat.hpp"
+#include "compat.hpp"
+#include "compat.hpp"
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <math.h>
 #include <ctype.h>
 
 #include "stringsProvider.hpp"
@@ -209,5 +208,5 @@ void itoa_zeropad(int n, char* buffer, int digits) {
     }
     tens /= 10;
   }
-  itoa(n, (unsigned char*)ptr);
+  sprintf(ptr, "%d", n);
 }

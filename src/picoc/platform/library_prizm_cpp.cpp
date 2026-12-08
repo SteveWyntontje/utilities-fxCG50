@@ -3,15 +3,15 @@ extern "C" {
 #include "../picoc.h"
 }
 
-#include <fxcg/display.h>
-#include <fxcg/file.h>
-#include <fxcg/keyboard.h>
-#include <fxcg/system.h>
-#include <fxcg/misc.h>
-#include <fxcg/app.h>
-#include <fxcg/serial.h>
-#include <fxcg/rtc.h>
-#include <fxcg/heap.h>
+#include "compat.hpp"
+#include "compat.hpp"
+#include "compat.hpp"
+#include "compat.hpp"
+#include "compat.hpp"
+#include "compat.hpp"
+#include "compat.hpp"
+#include "compat.hpp"
+#include "compat.hpp"
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -405,7 +405,7 @@ pcvoid(ProgressBar2)(struct ParseState *Parser, struct Value *ReturnValue, struc
 }
 
 pcvoid(DefineStatusAreaFlags)(struct ParseState *Parser, struct Value *ReturnValue, struct Value **Param, int NumArgs) {
-    ReturnValue->Val->Integer = DefineStatusAreaFlags(Param[0]->Val->Integer, Param[1]->Val->Integer, Param[2]->Val->Pointer, Param[3]->Val->Pointer);
+    ReturnValue->Val->Integer = DefineStatusAreaFlags(Param[0]->Val->Integer, Param[1]->Val->Integer, (char*)Param[2]->Val->Pointer, (char*)Param[3]->Val->Pointer);
 }
 
 pcvoid(DefineStatusGlyph)(struct ParseState *Parser, struct Value *ReturnValue, struct Value **Param, int NumArgs) {
@@ -707,7 +707,7 @@ pcvoid(DisplayMBString)(struct ParseState *Parser, struct Value *ReturnValue, st
 }
 
 pcvoid(DisplayMBString2)(struct ParseState *Parser, struct Value *ReturnValue, struct Value **Param, int NumArgs) {
-    DisplayMBString2(Param[0]->Val->Integer, (unsigned char*)Param[1]->Val->Pointer, Param[2]->Val->Integer, Param[3]->Val->Integer, Param[4]->Val->Integer, Param[5]->Val->Integer, Param[6]->Val->Integer, Param[7]->Val->Integer, Param[8]->Val->Integer);
+    DisplayMBString2(Param[0]->Val->Integer, (unsigned char*)Param[1]->Val->Pointer, Param[2]->Val->Integer, Param[3]->Val->Integer, Param[4]->Val->Integer, Param[5]->Val->Integer, Param[6]->Val->Integer, Param[7]->Val->Integer, Param[8]->Val->Integer, 0);
 }
 
 pcvoid(EditMBStringCtrl)(struct ParseState *Parser, struct Value *ReturnValue, struct Value **Param, int NumArgs) {

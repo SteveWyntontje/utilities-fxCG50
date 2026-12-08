@@ -1,19 +1,14 @@
-#include <fxcg/display.h>
-#include <fxcg/file.h>
-#include <fxcg/keyboard.h>
-#include <fxcg/system.h>
-#include <fxcg/misc.h>
-#include <fxcg/app.h>
-#include <fxcg/serial.h>
-#include <fxcg/rtc.h>
-#include <fxcg/heap.h>
+#include <fcntl.h>
+#include <unistd.h>
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <math.h>
 
 #include "settingsProvider.hpp"
 #include "constantsProvider.hpp"
+
+// Stored as a file in storage memory (replaces the main memory/MCS entry)
+#define SETTINGS_PATH "/utilset.dat"
 
 static unsigned char settings[NUMBER_OF_SETTINGS+1];
 
@@ -31,12 +26,13 @@ void setSetting(const int setting, const unsigned char value, const int autosave
 
 // Routines for saving and loading settings
 int loadSettings() { // returns 0 on success, 1 if settings were reset (first run / incompatibility)
-  int size;
-  MCSGetDlen2(DIRNAME, SETTINGSFILE, &size);
-  if (size <= 16) goto resetSettings; // no settings file or incompatible, reset settings.
-
-  MCSGetData1(0, NUMBER_OF_SETTINGS+1, settings);
-  // ^ +1 because NUMBER_OF_SETTINGS does not include the file version
+  int fd = open(SETTINGS_PATH, O_RDONLY);
+  if (fd < 0) goto resetSettings; // no settings file
+  {
+    int size = read(fd, settings, sizeof(settings));
+    close(fd);
+    if (size != (int)sizeof(settings)) goto resetSettings;
+  }
 
   // detect if the current settings file version is compatible with the one we're expecting.
   // file version is always the first byte, except for the settings files of versions 1.0 and
@@ -66,11 +62,10 @@ int loadSettings() { // returns 0 on success, 1 if settings were reset (first ru
 }
 
 void saveSettings() {
-  if(MCS_CreateDirectory(DIRNAME)) // Check if directory exists
-  { // directory already exists, so delete the exiting file that may be there
-    MCSDelVar2(DIRNAME, SETTINGSFILE);
-  }
   settings[SETTING_SELF_FILEVERSION] = SETTINGSFILE_VERSION;
-  MCSPutVar2(DIRNAME, SETTINGSFILE, NUMBER_OF_SETTINGS+1, settings);
-  // ^ +1 on purpose again, for the same reason
+  unlink(SETTINGS_PATH); // may not exist yet
+  int fd = open(SETTINGS_PATH, O_WRONLY | O_CREAT, 0644);
+  if (fd < 0) return;
+  write(fd, settings, sizeof(settings));
+  close(fd);
 }

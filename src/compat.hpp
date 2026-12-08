@@ -1,0 +1,89 @@
+#ifndef COMPAT_HPP
+#define COMPAT_HPP
+#include <stdint.h>
+#include <gint/display.h>
+typedef uint16_t color_t;
+/* Keep the old 384x216 layout on gint's larger screen */
+#define LCD_WIDTH_PX 384
+#define LCD_HEIGHT_PX 216
+#define COLOR_BLACK 0x0000
+#define COLOR_WHITE 0xFFFF
+#define COLOR_BLUE 0x001F
+#define COLOR_LIMEGREEN 0x07E0
+#define COLOR_CYAN 0x07FF
+#define COLOR_RED 0xF800
+#define COLOR_MAGENTA 0xF81F
+#define COLOR_YELLOW 0xFFE0
+#define COLOR_GRAY 0x8410
+#define COLOR_LIGHTGRAY 0xC618
+#define COLOR_ORANGE 0xFD20
+enum { TEXT_COLOR_BLACK, TEXT_COLOR_BLUE, TEXT_COLOR_GREEN, TEXT_COLOR_CYAN,
+       TEXT_COLOR_RED, TEXT_COLOR_PURPLE, TEXT_COLOR_YELLOW, TEXT_COLOR_WHITE };
+#define TEXT_MODE_NORMAL 0x00
+#define TEXT_MODE_INVERT 0x01
+#define TEXT_MODE_TRANSPARENT_BACKGROUND 0x20
+
+/* Casio-style key codes, produced by mGetKey() */
+#define KEY_CHAR_0 '0'
+#define KEY_CHAR_1 '1'
+#define KEY_CHAR_2 '2'
+#define KEY_CHAR_3 '3'
+#define KEY_CHAR_4 '4'
+#define KEY_CHAR_5 '5'
+#define KEY_CHAR_6 '6'
+#define KEY_CHAR_7 '7'
+#define KEY_CHAR_8 '8'
+#define KEY_CHAR_9 '9'
+#define KEY_CHAR_A 'A'
+#define KEY_CHAR_Z 'Z'
+#define KEY_CHAR_COMMA ','
+#define KEY_CHAR_DIV '/'
+#define KEY_CHAR_DP '.'
+#define KEY_CHAR_LPAR '('
+#define KEY_CHAR_MINUS '-'
+#define KEY_CHAR_MULT '*'
+#define KEY_CHAR_PLUS '+'
+#define KEY_CHAR_POW '^'
+#define KEY_CHAR_RPAR ')'
+enum { CASIO_KEY_BASE = 999,
+  KEY_CHAR_COS,
+  KEY_CHAR_FRAC,
+  KEY_CHAR_LN,
+  KEY_CHAR_LOG,
+  KEY_CHAR_PMINUS,
+  KEY_CHAR_SIN,
+  KEY_CHAR_SQUARE,
+  KEY_CHAR_STORE,
+  KEY_CHAR_TAN,
+  KEY_CTRL_AC,
+  KEY_CTRL_CAPTURE,
+  KEY_CTRL_CLIP,
+  KEY_CTRL_DEL,
+  KEY_CTRL_DOWN,
+  KEY_CTRL_EXE,
+  KEY_CTRL_EXIT,
+  KEY_CTRL_F1,
+  KEY_CTRL_F2,
+  KEY_CTRL_F3,
+  KEY_CTRL_F4,
+  KEY_CTRL_F5,
+  KEY_CTRL_F6,
+  KEY_CTRL_FD,
+  KEY_CTRL_FORMAT,
+  KEY_CTRL_LEFT,
+  KEY_CTRL_MENU,
+  KEY_CTRL_OPTN,
+  KEY_CTRL_PAGEDOWN,
+  KEY_CTRL_PAGEUP,
+  KEY_CTRL_PASTE,
+  KEY_CTRL_PRGM,
+  KEY_CTRL_QUIT,
+  KEY_CTRL_RIGHT,
+  KEY_CTRL_SETUP,
+  KEY_CTRL_SHIFT,
+  KEY_CTRL_UP,
+  KEY_CTRL_XTT };
+#define M_PI 3.14159265358979323846
+#define M_PI_2 1.57079632679489661923
+#define fabs(x) __builtin_fabs(x)
+#endif

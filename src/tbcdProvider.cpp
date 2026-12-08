@@ -2,7 +2,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <fxcg/misc.h>
+#include "compat.hpp"
 #include "tbcdProvider.hpp"
 float math_floor(float x) {
   return (((x)<0 && (x)!=(float)(int)(x))?(((float)(int)(x))-1):((float)(int)(x)));

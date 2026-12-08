@@ -1,38 +1,29 @@
-#include <fxcg/display.h>
-#include <fxcg/file.h>
-#include <fxcg/keyboard.h>
-#include <fxcg/system.h>
-#include <fxcg/misc.h>
-#include <fxcg/app.h>
-#include <fxcg/serial.h>
-#include <fxcg/rtc.h>
-#include <fxcg/heap.h>
+#include "compat.hpp"
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <math.h>
 
 #include "graphicsProvider.hpp"
 #include "settingsProvider.hpp"
 #include "stringsProvider.hpp"
 
-color_t* VRAM_base;
+color_t* VRAM_base; // set to gint_vram after every dupdate()
 
 void drawRectangle(int x, int y, int width, int height, unsigned short color) {
   color_t* s = VRAM_base;
-	s+=(y*384)+x;
+	s+=(y*DWIDTH)+x;
 	while(height--){
 		for(int w=width;w--;)
 			*s++=color;
-		s+=384-width;
+		s+=DWIDTH-width;
 	}
 }
 
 // Algorithm found on:
 // http://members.chello.at/easyfilter/bresenham.html
 void drawLine(int x0, int y0, int x1, int y1, int color) {
-   int dx =  abs(x1-x0), sx = x0<x1 ? 1 : -1;
-   int dy = -abs(y1-y0), sy = y0<y1 ? 1 : -1;
+   int dx =  __builtin_abs(x1-x0), sx = x0<x1 ? 1 : -1;
+   int dy = -__builtin_abs(y1-y0), sy = y0<y1 ? 1 : -1;
    int err = dx+dy;                                           /* error value e_xy */
                                                     
    for (;;) {                                                 /* loop */
@@ -86,8 +77,8 @@ void drawCircularCountdownIndicator(int centerx, int centery, int radius, color_
 //ReplaceColor By Kerm:
 void replaceColorInArea(int x, int y, int width, int height, color_t color_old, color_t color_new) { 
   color_t* VRAM = VRAM_base; 
-  VRAM += (y*LCD_WIDTH_PX)+x; 
-  for(int j=0; j<height; VRAM += (LCD_WIDTH_PX-width), j++) { 
+  VRAM += (y*DWIDTH)+x; 
+  for(int j=0; j<height; VRAM += (DWIDTH-width), j++) { 
     for(int i=0; i<width; VRAM++, i++) { 
        if (*VRAM == color_old) *VRAM = color_new; 
     } 
@@ -96,8 +87,8 @@ void replaceColorInArea(int x, int y, int width, int height, color_t color_old, 
 
 void invertArea(short x, short y, short width, short height) {
   color_t* VRAM = VRAM_base; 
-  VRAM += (y*LCD_WIDTH_PX)+x; 
-  for(int j=0; j<height; VRAM += (LCD_WIDTH_PX-width), j++) { 
+  VRAM += (y*DWIDTH)+x; 
+  for(int j=0; j<height; VRAM += (DWIDTH-width), j++) { 
     for(int i=0; i<width; VRAM++, i++) { 
        *VRAM ^= 0xFFFF;
     } 
@@ -148,15 +139,14 @@ void drawFkeyPopup(int Fkey, const char* title) {
 
   int textX = FKEY_C3X-111-4;
   int textY = FKEY_C3Y-14-20;
-  PrintMiniMini(&textX, &textY, "...or press: [EXIT]", getSetting(SETTING_THEME) == 1 ? 4 : 0,
-                TEXT_COLOR_BLACK, 0);
+  dtext(textX, textY, fgcolor, "...or press: [EXIT]");
 
   mPrintXY(2, 2, title, TEXT_MODE_TRANSPARENT_BACKGROUND, TEXT_COLOR_BLUE);
 }
 void CopySpriteMasked(const unsigned short* data, int x, int y, int width, int height, 
                       unsigned short maskcolor) {
   color_t* VRAM = VRAM_base; 
-  VRAM += (LCD_WIDTH_PX*y + x); 
+  VRAM += (DWIDTH*y + x); 
   while(height--) {
     int i=width;
     while(i--){
@@ -167,14 +157,14 @@ void CopySpriteMasked(const unsigned short* data, int x, int y, int width, int h
         ++data;
       }
     }
-    VRAM += (LCD_WIDTH_PX-width);
+    VRAM += (DWIDTH-width);
   }
 }
 
 void CopySpriteNbitMasked(const unsigned char* data, int x, int y, int width, int height,
                           const color_t* palette, color_t maskColor, unsigned int bitwidth) {
   color_t* VRAM = VRAM_base;
-  VRAM += (LCD_WIDTH_PX*y + x);
+  VRAM += (DWIDTH*y + x);
   int offset = 0;
   unsigned char buf = 0;
   for(int j=y; j<y+height; j++) {
@@ -191,7 +181,7 @@ void CopySpriteNbitMasked(const unsigned char* data, int x, int y, int width, in
       buf<<=bitwidth;
       availbits-=bitwidth;
     }
-    VRAM += (LCD_WIDTH_PX-width);
+    VRAM += (DWIDTH-width);
   }
 }
 
@@ -243,35 +233,29 @@ void drawSegvaultLogo(int x, int y) {
     drawLine(x+logoLines[i]+1, y+logoLines[i+1], x+logoLines[i+2]+1, y+logoLines[i+3], 0x04BF);
   }
   int mx = x+16, my=y+35;
-  PrintMiniMini(&mx, &my, "BROAD LEAPS", 64, TEXT_COLOR_BLACK, 0);
+  dtext(mx, my, COLOR_BLACK, "BROAD LEAPS");
 }
 
 static const color_t fullColorsForText[] =
 {COLOR_BLACK, COLOR_BLUE, COLOR_LIMEGREEN, COLOR_CYAN, COLOR_RED,
-  COLOR_MAGENTA, COLOR_YELLOW, COLOR_LIGHTGRAY};
+  COLOR_MAGENTA, COLOR_YELLOW, COLOR_WHITE};
 int textColorToFullColor(int textcolor) {
-  return fullColorsForText[textcolor % sizeof(fullColorsForText)];
+  return fullColorsForText[textcolor % (sizeof(fullColorsForText)/sizeof(color_t))];
 }
 
 void progressMessage(const char* message, int cur, int total) {
-  // when you're done with this, close with closeProgressMessage!
-  // otherwise, resources won't be freed.
-  // always call with cur==0 and total > 0 first, so that the progressbar is initialized!
-  // if message is empty, the default OS "please wait" message will be used.
-  if((!message)||(!message[0])) {
-    ProgressBar( cur, total );
-  } else {
-    ProgressBar2( (unsigned char*)message, cur, total );
-  }
+  drawRectangle(42, 72, 300, 72, COLOR_LIGHTGRAY);
+  dtext(52, 84, COLOR_BLACK, (message && message[0]) ? message : "Please wait");
+  if(total > 0) drawRectangle(52, 112, 280*cur/total, 16, COLOR_BLUE);
+  dupdate();
+  VRAM_base = gint_vram;
 }
 void closeProgressMessage() {
-  MsgBoxPop(); //closes progressbar
+  // caller must redraw the screen
 }
 
 void printCentered(char* text, int y, int FGC, int BGC) {
-  int len = MB_ElementCount(text);
-  int x = LCD_WIDTH_PX/2-(len*18)/2;
-  PrintCXY(x, y, text, 0x40, -1, FGC, BGC, 1, 0 );
+  dtext_opt(LCD_WIDTH_PX/2, y, FGC, BGC, DTEXT_CENTER, DTEXT_TOP, text, -1);
 }
 
 void clearLine(int x, int y, color_t color) {
@@ -284,11 +268,11 @@ void clearLine(int x, int y, color_t color) {
 }
 
 void mPrintXY(int x, int y,const char*msg, int mode, int color) {
-  char nmsg[50];
-  nmsg[0] = 0x20;
-  nmsg[1] = 0x20;
-  strncpy(nmsg+2, msg, 48);
-  PrintXY(x, y, nmsg, mode, color );
+  int fg = textColorToFullColor(color);
+  int bg = (mode & TEXT_MODE_TRANSPARENT_BACKGROUND) ? C_NONE : COLOR_WHITE;
+  if(mode & TEXT_MODE_INVERT) { bg = fg; fg = COLOR_WHITE; }
+  // 18x24 text cells below the 24px status area
+  dtext_opt((x-1)*18, y*24+6, fg, bg, DTEXT_LEFT, DTEXT_TOP, msg, -1);
 }
 
 void multiPrintXY(int x, int y, const char* msg, int mode, int color) {
@@ -303,7 +287,7 @@ void multiPrintMini(int x, int y, const char* msg, int fgcolor) {
   char token[100];
   while(*msg) {
     msg = toksplit((char*)msg, '\n', token, 100);
-    PrintMini(&x, &y, token, 0x02, 0xFFFFFFFF, 0, 0, fgcolor, COLOR_WHITE, 1, 0);
+    dtext(x, y+24, fgcolor, token);
     x=0; y += 17;
   }
 }
@@ -314,12 +298,14 @@ static int numberOfMsgBoxPushed = 0;
  * the add-in while a progressbar is shown
  */
 void mMsgBoxPush(int lines) {
-  MsgBoxPush(lines);
+  int h = lines*24 + 12;
+  drawRectangle(18, 108-h/2, 348, h, COLOR_BLACK);
+  drawRectangle(20, 110-h/2, 344, h-4, COLOR_WHITE);
   numberOfMsgBoxPushed++;
 }
 
 void mMsgBoxPop() {
-  MsgBoxPop();
+  // does not restore the background: redraw in the caller
   numberOfMsgBoxPushed--;
 }
 
@@ -339,14 +325,12 @@ void drawScreenTitle(const char* title, const char* subtitle) {
 }
 
 void drawFkeyLabels(int f1, int f2, int f3, int f4, int f5, int f6) {
-  // set arguments to negative numbers if that fkey is not to be affected.
   int f[] = {f1, f2, f3, f4, f5, f6};
-  int iresult;
   for(int i = 0; i < 6; i++) {
-    if(f[i] >= 0) {
-      GetFKeyPtr(f[i], &iresult);
-      FKey_Display(i, (int*)iresult);
-    }
+    if(f[i] < 0) continue;
+    // placeholder: shows the old OS icon number, replace with your own labels
+    drawRectangle(i*64+1, LCD_HEIGHT_PX-22, 62, 22, COLOR_BLACK);
+    dprint(i*64+4, LCD_HEIGHT_PX-16, COLOR_WHITE, "%04X", f[i]);
   }
 }
 
@@ -366,7 +350,7 @@ double sine(double x) {
   //  const float Q = 0.7775; 
   const double P = 0.224008178776; 
 
-  y = P * (y * fabs(y) - y) + y;   // Q * y + P * y * abs(y) 
+  y = P * (y * fabs(y) - y) + y;   // Q * y + P * y * __builtin_abs(y) 
   
   return y; 
 } 

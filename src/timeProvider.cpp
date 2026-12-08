@@ -1,17 +1,8 @@
-#include <fxcg/display.h>
-#include <fxcg/file.h>
-#include <fxcg/keyboard.h>
-#include <fxcg/system.h>
-#include <fxcg/misc.h>
-#include <fxcg/app.h>
-#include <fxcg/serial.h>
-#include <fxcg/rtc.h>
-#include <fxcg/heap.h>
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <math.h>
 
+#include <gint/rtc.h>
 #include "timeProvider.hpp"
 #include "constantsProvider.hpp"
 #include "settingsProvider.hpp"
@@ -49,6 +40,12 @@ static const char *monthNames[] = {"January",
 static const char monthDays[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
 
 // RTC, CLOCK and CALENDAR CODE
+
+static int parseDigits(const char* s) {
+  int v = 0;
+  while(*s >= '0' && *s <= '9') v = v*10 + (*s++ - '0');
+  return v;
+}
 
 unsigned int bcd_to_2digit(unsigned char* bcd) {
   return ((((*(bcd))&0xf0)>>4)*10) + ((*(bcd))&0x0f);
@@ -135,9 +132,8 @@ int getCurrentSecond() {
   return bcd_to_2digit(RSECCNT);
 }
 int getCurrentMillisecond() {
-  unsigned int ihour, iminute, isecond, imillisecond;
-  RTC_GetTime( &ihour, &iminute, &isecond, &imillisecond );
-  return (int)imillisecond;
+  // RTC resolution is 1/128 s
+  return (int)((rtc_ticks() % 128) * 1000 / 128);
 }
 
 // Info and license for the following routine:
@@ -219,7 +215,7 @@ void dateToString(char *buffer, int y, int m, int d, int format)
   char day[3];
   char month[3];
   char year[6];
-  itoa(y, (unsigned char*)year);
+  sprintf(year, "%d", y);
   itoa_zeropad(m, month, 2);
   itoa_zeropad(d, day, 2);
   switch(format)
@@ -272,10 +268,8 @@ void timeToString(char *buffer, int h, int min, int sec, int format, int showSec
 
 
 long long int currentUEBT() { // please note, this is milliseconds from epoch and not seconds
-  unsigned int fhour=0,fminute=0,fsecond=0,millisecond=0;
-  RTC_GetTime(&fhour, &fminute, &fsecond, &millisecond);
   return dateTimeToUEBT(getCurrentYear(), getCurrentMonth(), getCurrentDay(), getCurrentHour(),
-                        getCurrentMinute(), getCurrentSecond(), millisecond);
+                        getCurrentMinute(), getCurrentSecond(), getCurrentMillisecond());
 }
 
 long long int currentUTCUEBT() {
@@ -325,8 +319,8 @@ void setDate(int year, int month, int day) {
 }
 
 void blockForTicks(int ticks) { //stop program execution for n ticks (1 tick = 1/128 s)
-  int ot = RTC_GetTicks();
-  while (RTC_GetTicks()-ot <= ticks) {}
+  int ot = (int)rtc_ticks();
+  while ((int)rtc_ticks()-ot <= ticks) {}
 }
 void blockForMilliseconds(int ms) { //stop program execution for n milliseconds
   int ticks = (ms*128)/1000;
@@ -411,9 +405,9 @@ void stringToDate(char* string, int* yr, int* m, int *d, int format) {
       break;
   }
 
-  *yr = sys_atoi(year);
-  *m = sys_atoi(month);
-  *d = sys_atoi(day);
+  *yr = parseDigits(year);
+  *m = parseDigits(month);
+  *d = parseDigits(day);
 }
 
 void stringToTime(char* string, int* h, int* m, int *s) {
@@ -424,9 +418,9 @@ void stringToTime(char* string, int* h, int* m, int *s) {
   minute[0] = string[2]; minute[1] = string[3]; minute[2] = '\0';
   second[0] = string[4]; second[1] = string[5]; second[2] = '\0';
 
-  *h = sys_atoi(hour);
-  *m = sys_atoi(minute);
-  *s = sys_atoi(second);
+  *h = parseDigits(hour);
+  *m = parseDigits(minute);
+  *s = parseDigits(second);
 }
 static const char *dateSettingInput[] = {"DDMMYYYY",
                                          "MMDDYYYY",

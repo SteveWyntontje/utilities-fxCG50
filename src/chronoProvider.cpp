@@ -1,24 +1,16 @@
-#include <fxcg/display.h>
-#include <fxcg/file.h>
-#include <fxcg/keyboard.h>
-#include <fxcg/system.h>
-#include <fxcg/misc.h>
-#include <fxcg/app.h>
-#include <fxcg/serial.h>
-#include <fxcg/rtc.h>
-#include <fxcg/heap.h>
+#include <fcntl.h>
+#include <unistd.h>
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <math.h>
 #include <alloca.h>
 
 #include "constantsProvider.hpp"
 #include "timeProvider.hpp"
 #include "settingsProvider.hpp"
-#include "selectorGUI.hpp"
 #include "chronoProvider.hpp"
-#include "chronoGUI.hpp"
+
+#define CHRONO_PATH "/utilchr.dat"
 
 void saveChronoArray(chronometer* chronoarray, int count) {
   // count is the amount of chrono in array
@@ -26,34 +18,27 @@ void saveChronoArray(chronometer* chronoarray, int count) {
   for(int cur = 0; cur < count; cur++) {
     if(chronoarray[cur].state != CHRONO_STATE_CLEARED) allClear=0;
   }
-  if(allClear) {
-    // all chronos are clear
-    // this means that saving a state file to MCS is wasting space there
-    // just delete any existing file and return.
-    MCSDelVar2(DIRNAME, CHRONOFILE);
-    return;
-  }
-  // Check if directory exists:
-  if(MCS_CreateDirectory(DIRNAME))
-    // directory already exists, so delete the exiting file that may be there
-    MCSDelVar2(DIRNAME, CHRONOFILE);
-  MCSPutVar2(DIRNAME, CHRONOFILE, count*sizeof(chronometer), chronoarray);
+  unlink(CHRONO_PATH); // may not exist yet
+  if(allClear) return; // nothing worth saving
+  int fd = open(CHRONO_PATH, O_WRONLY | O_CREAT, 0644);
+  if(fd < 0) return;
+  write(fd, chronoarray, count*sizeof(chronometer));
+  close(fd);
 }
 
 void loadChronoArray(chronometer* chronoarray, int count) {
   // count is the amount of chrono to load to array
-  int size;
-  MCSGetDlen2(DIRNAME, CHRONOFILE, &size);
-  // check if file exists, and compare read file size to expected file size to detect
-  // incompatibility. if there is, delete old file and return.
-  if (size != count*(int)sizeof(chronometer)) {
-    // doesn't exist or is incompatible.
-    // We could return right now, but other code may be expecting a "clean" chronoarray,
-    // so we must clear each chrono manually
-    for(int cur=0; cur < count; cur++) clearChrono(&chronoarray[cur]);
-    return;
+  int expected = count*(int)sizeof(chronometer);
+  int size = -1;
+  int fd = open(CHRONO_PATH, O_RDONLY);
+  if(fd >= 0) {
+    size = read(fd, chronoarray, expected);
+    close(fd);
   }
-  MCSGetData1(0, count*sizeof(chronometer), chronoarray);
+  if(size != expected) {
+    // missing or incompatible: other code expects a clean array
+    for(int cur=0; cur < count; cur++) clearChrono(&chronoarray[cur]);
+  }
 }
 
 void setChrono(chronometer* tchrono, long long int duration, long long int type) {

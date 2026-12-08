@@ -1,20 +1,11 @@
 #ifndef __GRAPHICSPROVIDER_H
 #define __GRAPHICSPROVIDER_H
-#include <fxcg/display.h>
-#include <fxcg/file.h>
-#include <fxcg/keyboard.h>
-#include <fxcg/system.h>
-#include <fxcg/misc.h>
-#include <fxcg/app.h>
-#include <fxcg/serial.h>
-#include <fxcg/rtc.h>
-#include <fxcg/heap.h>
+#include "compat.hpp"
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <math.h>
 
-#define plot(x,y,c) Bdisp_SetPoint_VRAM(x, y, c)
+#define plot(x,y,c) dpixel(x, y, c)
 void drawRectangle(int x, int y, int width, int height, unsigned short color);
 void drawLine(int x1, int y1, int x2, int y2, int color);
 void drawFilledCircle(int centerx, int centery, int radius, color_t color);

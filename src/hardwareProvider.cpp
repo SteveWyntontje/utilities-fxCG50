@@ -1,31 +1,29 @@
-#include <fxcg/display.h>
-#include <fxcg/file.h>
-#include <fxcg/keyboard.h>
-#include <fxcg/system.h>
-#include <fxcg/misc.h>
-#include <fxcg/app.h>
-#include <fxcg/serial.h>
-#include <fxcg/rtc.h>
-#include <fxcg/heap.h>
+#include "compat.hpp"
+#include "compat.hpp"
+#include "compat.hpp"
+#include "compat.hpp"
+#include "compat.hpp"
+#include "compat.hpp"
+#include "compat.hpp"
+#include "compat.hpp"
+#include "compat.hpp"
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <math.h>
 
+#include <gint/drivers/r61524.h>
 #include "hardwareProvider.hpp"
 #include "settingsProvider.hpp"
 
 // START OF POWER MANAGEMENT CODE
-#define LCDC *(unsigned int*)(0xB4000000)
+// Screen driver register 0x5a1 holds the backlight level, offset by 6
 int getRawBacklightSubLevel()
 {
-  Bdisp_DDRegisterSelect(0x5a1);
-  return (LCDC & 0xFF) - 6;
+  return (r61524_get(0x5a1) & 0xFF) - 6;
 }
 void setRawBacklightSubLevel(int level)
 {
-  Bdisp_DDRegisterSelect(0x5a1);
-  LCDC = (level & 0xFF) + 6;
+  r61524_set(0x5a1, (level & 0xFF) + 6);
 }
 // END OF POWER MANAGEMENT CODE 
 

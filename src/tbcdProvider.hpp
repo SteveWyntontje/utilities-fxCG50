@@ -5,7 +5,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <fxcg/misc.h>
+#include "compat.hpp"
 float math_floor(float x);
 double math_modf(double x, double *ipart);
 
