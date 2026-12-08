@@ -272,7 +272,7 @@ void mPrintXY(int x, int y,const char*msg, int mode, int color) {
   int bg = (mode & TEXT_MODE_TRANSPARENT_BACKGROUND) ? C_NONE : COLOR_WHITE;
   if(mode & TEXT_MODE_INVERT) { bg = fg; fg = COLOR_WHITE; }
   // 18x24 text cells below the 24px status area
-  dtext_opt((x-1)*18, y*24+6, fg, bg, DTEXT_LEFT, DTEXT_TOP, msg, -1);
+  dtext_opt((x-1)*18+6, y*24+7, fg, bg, DTEXT_LEFT, DTEXT_TOP, msg, -1);
 }
 
 void multiPrintXY(int x, int y, const char* msg, int mode, int color) {

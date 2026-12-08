@@ -1,32 +1,26 @@
-#include "compat.hpp"
-#include "compat.hpp"
-#include "compat.hpp"
-#include "compat.hpp"
-#include "compat.hpp"
-#include "compat.hpp"
-#include "compat.hpp"
-#include "compat.hpp"
-#include "compat.hpp"
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
 
 #include "settingsGUI.hpp"
 #include "menuGUI.hpp"
-#include "selectorGUI.hpp"
-#include "aboutGUI.hpp"
 #include "settingsProvider.hpp"
 #include "keyboardProvider.hpp"
 #include "graphicsProvider.hpp"
 #include "timeProvider.hpp" 
-#include "timeGUI.hpp"
-#include "lockGUI.hpp"
+
+// Placeholder for screens that are not ported yet
+static void notPorted() {
+  dclear(C_WHITE);
+  dtext(20, 90, C_BLACK, "Not ported yet. Press EXIT.");
+  int key = 0;
+  while(key != KEY_CTRL_EXIT) mGetKey(&key);
+}
 
 inline static void lockSettingsMenu();
 inline static void homeSettingsMenu();
 
 void settingsMenu() {
-  DrawFrame(COLOR_WHITE);
   
   MenuItem menuitems[11];
   menuitems[0].text = (char*)"Set time";
@@ -59,6 +53,7 @@ void settingsMenu() {
   menu.statusText = (char*)"";
   setmGetKeyMode(MGETKEY_MODE_RESTRICT_SETTINGS);
   while(1) {
+    dclear(C_WHITE);
     menuitems[8].value = getSetting(SETTING_SHOW_ADVANCED);
     
     int res = doMenu(&menu);
@@ -69,10 +64,8 @@ void settingsMenu() {
     else if(res == MENU_RETURN_SELECTION) {
       switch(menu.selection) {
         case 1:
-          setTimeScreen();
-          break;
         case 2:
-          setDateScreen();
+          notPorted(); // time and date entry
           break;
         case 3: // set time format
         { MenuItem menuitems[5];
@@ -148,20 +141,9 @@ void settingsMenu() {
           menuitems[8].value = !menuitems[8].value;
           setSetting(SETTING_SHOW_ADVANCED, menuitems[8].value, 1); 
           break;
-        case 10: // set startup brightness
-        { Selector sel;
-          sel.title = (char*)"Set start brightness";
-          sel.value = getSetting(SETTING_STARTUP_BRIGHTNESS);
-          sel.min = 1;
-          sel.max = 250;
-          sel.type = SELECTORTYPE_STARTUP_BRIGHTNESS;
-          int res = doSelector(&sel);
-          if (res == SELECTOR_RETURN_EXIT) continue;
-          setSetting(SETTING_STARTUP_BRIGHTNESS, sel.value, 1);
-          break;
-        }
-        case 11:
-          aboutScreen();
+        case 10: // startup brightness
+        case 11: // about
+          notPorted();
           break;
       }
     }
@@ -191,6 +173,7 @@ inline static void lockSettingsMenu() {
   menu.numitems=6;
   menu.scrollout=1;
   while(1) {
+    dclear(C_WHITE);
     menuitems[1].value = getSetting(SETTING_PASSWORD_PRIVACY);
     menuitems[2].value = getSetting(SETTING_LOCK_AUTOOFF);
     menuitems[3].value = getSetting(SETTING_LOCK_ON_EXE);
@@ -200,7 +183,7 @@ inline static void lockSettingsMenu() {
     else if(res == MENU_RETURN_SELECTION) {
       switch(menu.selection) {
         case 1:
-          setPassword();
+          notPorted();
           break;
         case 2:
           menuitems[1].value = !menuitems[1].value;
@@ -305,6 +288,7 @@ inline static void homeSettingsMenu() {
   menu.numitems=10;
   menu.scrollout=1;
   while(1) {
+    dclear(C_WHITE);
     menuitems[2].value = getSetting(SETTING_CLOCK_SECONDS);
     menuitems[3].value = getSetting(SETTING_DISPLAY_FKEYS);
     menuitems[4].value = getSetting(SETTING_DISPLAY_STATUSBAR);
@@ -313,49 +297,10 @@ inline static void homeSettingsMenu() {
     if(res == MENU_RETURN_EXIT) return;
     else if(res == MENU_RETURN_SELECTION) {
       switch(menu.selection) {
-        case 1: {
-          int inscreen = 1;
-          int cur = getSetting(SETTING_CLOCK_TYPE);
-          while(inscreen) {
-            Bdisp_AllClr_VRAM();
-            int key;
-            drawHomeClock(cur, 0); // force white theme
-            int textX=0, textY=7*24;
-            PrintMini(&textX, &textY,
-                      (char*)"\xe6\x92/\xe6\x93: select; EXE: confirm; EXIT: cancel",
-                      0, 0xFFFFFFFF, 0, 0, COLOR_BLACK, COLOR_WHITE, 1, 0);
-            mGetKey(&key);
-            switch(key) {
-              case KEY_CTRL_UP:
-                cur++;
-                if(cur>11) cur = 0;
-                break;
-              case KEY_CTRL_DOWN:
-                cur--;
-                if(cur<0) cur = 11;
-                break;
-              case KEY_CTRL_EXE:
-                setSetting(SETTING_CLOCK_TYPE, cur, 1); 
-                //deliberate fallthrough
-              case KEY_CTRL_EXIT:
-                inscreen = 0;
-                break;
-            }
-          }
+        case 1: // clock type
+        case 2: // long date format
+          notPorted();
           break;
-        }
-        case 2:
-        { Selector format;
-          format.title = (char*)"Set long date format";
-          format.value = getSetting(SETTING_LONGDATEFORMAT);
-          format.min = 0;
-          format.max = 9;
-          format.type = SELECTORTYPE_LONGDATEFORMAT;
-          int res = doSelector(&format);
-          if (res == SELECTOR_RETURN_EXIT) continue;
-          setSetting(SETTING_LONGDATEFORMAT, format.value, 1);
-          break;
-        }
         case 3:
           menuitems[2].value = !menuitems[2].value;
           setSetting(SETTING_CLOCK_SECONDS, menuitems[2].value, 1);
@@ -404,6 +349,7 @@ void calendarSettingsMenu() {
   menu.numitems=4;
   menu.scrollout=1;
   while(1) {
+    dclear(C_WHITE);
     menuitems[0].value = getSetting(SETTING_SHOW_CALENDAR_EVENTS_COUNT);
     menuitems[3].value = getSetting(SETTING_SHOW_CALENDAR_BUSY_MAP);
     int res = doMenu(&menu);

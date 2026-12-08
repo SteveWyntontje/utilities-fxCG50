@@ -9,7 +9,6 @@
 #include "chronoProvider.hpp"
 
 // Temporary stubs needed by keyboardProvider.cpp
-void settingsMenu() {}
 void checkChronoComplete(chronometer* c) { (void)c; }
 void stopAndUninstallStubTimer() {}
 

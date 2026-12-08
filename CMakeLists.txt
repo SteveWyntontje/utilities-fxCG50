@@ -19,6 +19,7 @@ set(SOURCES
   src/homeStub.cpp
   src/menuGUI.cpp
   src/keyboardProvider.cpp
+  src/settingsGUI.cpp
 )
 
 

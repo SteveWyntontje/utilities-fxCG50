@@ -34,7 +34,7 @@ int doMenu(Menu* menu, MenuItemIcon* icontable) {
     // Clear the area of the screen we are going to draw on
     if(0 == menu->pBaRtR)
       drawRectangle(18*(menu->startX-1), 24*(menu->miniMiniTitle ? itemsStartY:menu->startY),
-                    18*menu->width+(menu->scrollout || menu->width == 21 ?6:0),
+                    menu->width == 21 ? DWIDTH : 18*menu->width+(menu->scrollout ? 6 : 0),
                     24*menu->height-(menu->miniMiniTitle ? 24:0), COLOR_WHITE);
     if (menu->numitems>0) {
       for(int curitem=menu->scroll;
@@ -53,7 +53,7 @@ int doMenu(Menu* menu, MenuItemIcon* icontable) {
           int selected = menu->selection == curitem+1;
           int left = (menu->startX-1)*18;
           int full = textColorToFullColor(menu->items[curitem].color);
-          if(selected) drawRectangle(left, row*24, menu->width*18, 24, full);
+          if(selected) drawRectangle(left, row*24, menu->width == 21 ? DWIDTH : menu->width*18, 24, full);
           mPrintXY(menu->startX, row, menuitemarr, TEXT_MODE_TRANSPARENT_BACKGROUND,
                    selected ? TEXT_COLOR_WHITE : menu->items[curitem].color);
           if(menu->items[curitem].type == MENUITEM_SEPARATOR)
@@ -97,7 +97,8 @@ int doMenu(Menu* menu, MenuItemIcon* icontable) {
         }
       }
       if (showScrollbar) {
-        int left = menu->startX*18+menu->width*18 - 18 - (menu->scrollout ? 0 : 5);
+        int left = menu->width == 21 ? DWIDTH - 6
+                   : menu->startX*18+menu->width*18 - 18 - (menu->scrollout ? 0 : 5);
         int top = itemsStartY*24;
         int h = itemsHeight*24;
         drawRectangle(left, top, 6, h, COLOR_LIGHTGRAY);
