@@ -1,24 +1,14 @@
-#include "compat.hpp"
-#include "compat.hpp"
-#include "compat.hpp"
-#include "compat.hpp"
-#include "compat.hpp"
-#include "compat.hpp"
-#include "compat.hpp"
-#include "compat.hpp"
-#include "compat.hpp"
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
 
+#include "compat.hpp"
 #include "timeProvider.hpp"
 #include "timeGUI.hpp"
 #include "graphicsProvider.hpp"
 #include "settingsProvider.hpp"
 #include "keyboardProvider.hpp"
-#include "tbcdProvider.hpp"
 #include "selectorGUI.hpp"
-#include "textGUI.hpp"
 #include "menuGUI.hpp"
 
 const char* getDayEnding(int day) {
@@ -80,21 +70,19 @@ void drawLongDate(int textY, int format, int colorfg, int colorbg, int miniminii
       break;
   }
 
-  int textX = 0;
-  //Use PrintMini to get length in pixels of the string, then draw it on the middle of the screen
-  PrintMini(&textX, &textY, buffer, 0, 0xFFFFFFFF, 0, 0, colorfg, colorbg, 0, 0); //get length
-  textX = LCD_WIDTH_PX/2 - textX/2; //center
-  PrintMini(&textX, &textY, buffer, 0, 0xFFFFFFFF, 0, 0, colorfg, colorbg, 1, 0); //draw
-  
+  // centered on screen
+  int w = 0, h = 0;
+  dsize(buffer, NULL, &w, &h);
+  int textX = LCD_WIDTH_PX/2 - w/2;
+  dtext_opt(textX, textY, colorfg, colorbg, DTEXT_LEFT, DTEXT_TOP, buffer, -1);
+
   if (format == 0 || format == 1 || format == 4 || format == 7) {
-    // draw year in minimini font
+    // year, right-aligned under the date
     char buffer2[10];
-    itoa(curYear, (unsigned char*)buffer2);
-    int newTextX = 0;
-    textY += 17;
-    PrintMiniMini( &newTextX, &textY, buffer2, 0, TEXT_COLOR_BLACK, 1 ); //fake draw
-    textX -= newTextX;
-    PrintMiniMini( &textX, &textY, buffer2, miniminiinvert, TEXT_COLOR_BLACK, 0 ); //draw
+    sprintf(buffer2, "%d", curYear);
+    int yw = 0;
+    dsize(buffer2, NULL, &yw, NULL);
+    dtext_opt(textX + w - yw, textY + 17, colorfg, colorbg, DTEXT_LEFT, DTEXT_TOP, buffer2, -1);
   }
   return;
 }
@@ -152,7 +140,7 @@ void drawAnalogClock(int cx, int cy, int radius, int colorbg, int colorfg) {
   int s = getCurrentSecond();
   drawAnalogClockFace(cx, cy, radius, colorbg, colorfg, 12);
   if(getSetting(SETTING_CLOCK_SECONDS))
-    drawAnalogClockSecondNeedle(s, cx, cy, radius, colorfg ^ COLOR_INDIANRED);
+    drawAnalogClockSecondNeedle(s, cx, cy, radius, colorfg ^ 0xCAEB);
   drawAnalogClockMinuteNeedle(m, s, cx, cy, radius, colorfg);
   drawAnalogClockHourNeedle(h, m, cx, cy, radius, colorfg, 0);
 }
@@ -164,11 +152,11 @@ void drawAnalogChronometer(int cx, int cy, int radius, int colorbg, int colorfg,
   // draw left dial (minutes)
   drawAnalogClockFace(cx-radius*2, cy, (radius*2)/3, colorbg, colorfg, 60);
   int textX = cx-radius*2-5, textY = cy-radius + 24 - 7;
-  PrintMiniMini( &textX, &textY, (char*)"M", 0, TEXT_COLOR_BLACK, 0 );
+  dtext(textX, textY+24, colorfg, "M");
   // draw right dial (hours)
   drawAnalogClockFace(cx+radius*2, cy, (radius*2)/3, colorbg, colorfg, 24);
   textX = cx+radius*2-4; textY = cy-radius + 24 - 7;
-  PrintMiniMini( &textX, &textY, (char*)"H", 0, TEXT_COLOR_BLACK, 0 );
+  dtext(textX, textY+24, colorfg, "H");
   // print days
   if(d) {
     textX = cx; textY = cy;
@@ -177,8 +165,8 @@ void drawAnalogChronometer(int cx, int cy, int radius, int colorbg, int colorfg,
     else if(d < 100000) textX += radius / 3;
     textY -= 4 + 24;
     char buffer[10];
-    itoa(d, (unsigned char*)buffer);
-    PrintMiniMini( &textX, &textY, buffer, 0, TEXT_COLOR_BLACK, 0 );
+    sprintf(buffer, "%d", d);
+    dtext(textX, textY+24, colorfg, buffer);
   }
   // seconds needle on bigger dial
   //drawAnalogClockSecondNeedle(s, cx, cy, radius, colorfg);
@@ -272,83 +260,67 @@ void setDateScreen(int canExit) {
 }
 
 
+// Simple word-wrapped message, replaces the OS text area. Returns 1 for EXE/F1, 0 for EXIT.
+static int infoScreen(const char* title, const char* para1, const char* para2) {
+  dclear(C_WHITE);
+  drawScreenTitle(title);
+  int y = 36;
+  const char* paras[2] = {para1, para2};
+  for(int i = 0; i < 2; i++) {
+    const char* p = paras[i];
+    while(p && *p) {
+      char line[96];
+      int n = 0, lastSpace = -1;
+      while(p[n] && p[n] != '\n' && n < 90) {
+        line[n] = p[n]; line[n+1] = 0;
+        int w = 0;
+        dsize(line, NULL, &w, NULL);
+        if(w > DWIDTH - 24) break;
+        if(p[n] == ' ') lastSpace = n;
+        n++;
+      }
+      int take = n;
+      if(p[n] && p[n] != '\n' && lastSpace >= 0) take = lastSpace;
+      line[take] = 0;
+      dtext(8, y, C_BLACK, line);
+      y += 16;
+      p += take;
+      if(*p == ' ' || *p == '\n') p++;
+    }
+    y += 8;
+  }
+  int key = 0;
+  while(1) {
+    mGetKey(&key);
+    if(key == KEY_CTRL_EXE || key == KEY_CTRL_F1) return 1;
+    if(key == KEY_CTRL_EXIT) return 0;
+  }
+}
+
 void RTCunadjustedWizard(int helpMessage, int ignoreAdjusted) {
   //first check if RTC is unadjusted. if not, return.
   if(!ignoreAdjusted && !isRTCunadjusted()) return;
   if(helpMessage) {
-    textArea text;
-    text.title = (char*)"Clock unadjusted";
-    
-    textElement elem[3];
-    text.elements = elem;
-    text.allowEXE = 1; text.allowF1 = 1;
-    text.scrollbar = 0;
-    
-    elem[0].text = (char*)"Looks like this calculator's clock isn't set correctly, because it is "
-                          "set to a date in the past.";
-    elem[0].spaceAtEnd = 1;
-    elem[1].text = (char*)"This may be because you took off the batteries or restarted the "
-                          "calculator.";
-    elem[2].newLine = 1;
-    elem[2].lineSpacing = 8;
-    elem[2].text = (char*)"Press EXE or F1 to start setting the time and date, or EXIT to ignore "
-                          "and continue.";
-    
-    text.numelements = 3;
-    if(!doTextArea(&text)) return;
-    // else keep with program execution
+    if(!infoScreen("Clock unadjusted",
+        "Looks like this calculator's clock isn't set correctly, because it is set to a date in the past. This may be because you took off the batteries or restarted the calculator.",
+        "Press EXE or F1 to start setting the time and date, or EXIT to ignore and continue.")) return;
   }
-  
-  textArea text;
-  text.title = (char*)"Clock unadjusted";
-  
-  textElement elem[2];
-  text.elements = elem;
-  text.allowEXE = 1; text.allowF1 = 1;
-  text.scrollbar = 0;
-  
-  elem[0].text = (char*)"When setting the date and time, use the up/down keys to change the "
-                        "displayed value, and EXE to confirm.";
-  elem[1].newLine = 1;
-  elem[1].lineSpacing = 8;
-  elem[1].text = (char*)"Press EXE to start.";
-  
-  text.numelements = 2;
-  doTextArea(&text);
-  
+  infoScreen("Clock unadjusted",
+    "When setting the date and time, use the up/down keys to change the displayed value, and EXE to confirm.",
+    "Press EXE to start.");
+
   setDateScreen(0);
-  
-  elem[0].text = (char*)"Now let's set the time.";
-  elem[1].newLine = 1;
-  elem[1].lineSpacing = 8;
-  elem[1].text = (char*)"Press EXE to continue.";
-  
-  doTextArea(&text);
-  
+  infoScreen("Clock unadjusted", "Now let's set the time.", "Press EXE to continue.");
   setTimeScreen(0);
-  
-  elem[0].text = (char*)"We're done!\nIf you ever need to adjust the clock again press Shift->Menu "
-                        "and choose the appropriate options.";
-  elem[1].newLine = 1;
-  elem[1].lineSpacing = 8;
-  elem[1].text = (char*)"Press EXE or EXIT to continue.";
-  
-  doTextArea(&text);
+  infoScreen("Clock unadjusted",
+    "We're done! If you ever need to adjust the clock again press Shift->Menu and choose the appropriate options.",
+    "Press EXE or EXIT to continue.");
 }
 
 void currentTimeToBasicVar() {
-  TBCD Src;
-  double fhour=0.0,fminute=0.0,fsecond=0.0,fmillisecond=0.0,hourfraction = 0;
-  
-  fhour = getCurrentHour();
-  fminute = getCurrentMinute();
-  fsecond = getCurrentSecond();
-  fmillisecond = getCurrentMillisecond();
-  hourfraction = fhour+fminute/60.0+fsecond/(60.0*60.0)+fmillisecond/(60.0*60.0*1000.0);
-  Src.Set(hourfraction);
-  Alpha_SetData('T', &Src);
+  // stored the time in the OS alpha variable T, which gint cannot access
   mMsgBoxPush(4);
-  multiPrintXY(3, 2, "Time fraction\nsaved to alpha\nvariable T.", TEXT_MODE_TRANSPARENT_BACKGROUND,
+  multiPrintXY(3, 2, "Not available\nin this version.", TEXT_MODE_TRANSPARENT_BACKGROUND,
                TEXT_COLOR_BLACK);
   closeMsgBox();
 }
@@ -438,17 +410,28 @@ void drawHomeClock(int format, int theme) {
 static const char *tzMinutes[] = {"00", "15", "30", "45"};
 
 void setTimezone() {
-  Bdisp_AllClr_VRAM();
-  textArea text;
-  text.y = 5*24+2;
-  text.type = TEXTAREATYPE_INSTANT_RETURN;
-  text.scrollbar = 0;
-  textElement elem[5];
-  text.elements = elem;
-  elem[0].text = (char*)"Adjust the setting so that the time on the status bar matches with the "
-                        "UTC time. The latter can be seen at http://time.is/UTC";
-  text.numelements = 1;
-  doTextArea(&text);
+  dclear(C_WHITE);
+  const char* help = "Adjust the setting so that the time shown at the top matches the UTC time. "
+                     "The latter can be seen at http://time.is/UTC";
+  {
+    // word-wrap the help text below the menu
+    int y = 5*24+4;
+    const char* p = help;
+    while(*p) {
+      char line[96]; int n = 0, lastSpace = -1;
+      while(p[n] && n < 90) {
+        line[n] = p[n]; line[n+1] = 0;
+        int w = 0; dsize(line, NULL, &w, NULL);
+        if(w > DWIDTH - 12) break;
+        if(p[n] == ' ') lastSpace = n;
+        n++;
+      }
+      int take = (p[n] && lastSpace >= 0) ? lastSpace : n;
+      line[take] = 0;
+      dtext(6, y, C_BLACK, line); y += 14;
+      p += take; if(*p == ' ') p++;
+    }
+  }
 
   Menu menu;
   menu.type = MENUTYPE_INSTANT_RETURN;
@@ -459,18 +442,17 @@ void setTimezone() {
   menu.items = items;
   // build list with possible offsets:
   // (from UTC-12:45 to UTC+14:00)
-  // actually, the following code tries to build up to +14:45, but it stops as i reaches 108.
   char zonestr[109][15];
   int hour = -12;
   int mins = 0;
-  char buffer[5];
+  char buffer[12];
   int hasRepeatedZero = 0;
   for(int i = 0; i < 109; i++) {
     strcpy(zonestr[i], (char*)"UTC");
     if(hasRepeatedZero) strcat(zonestr[i], (char*)"+");
     else strcat(zonestr[i], (char*)"-");
-    if(abs(hour) < 10) strcat(zonestr[i], (char*)"0");
-    itoa(abs(hour), (unsigned char*)buffer);
+    if(__builtin_abs(hour) < 10) strcat(zonestr[i], (char*)"0");
+    sprintf(buffer, "%d", __builtin_abs(hour));
     strcat(zonestr[i], buffer);
     strcat(zonestr[i], (char*)":");
     if(!hasRepeatedZero) strcat(zonestr[i], tzMinutes[3-mins]);
@@ -503,14 +485,13 @@ void setTimezone() {
     char buffer[50];
     strcpy(buffer, (char*)"UTC time: ");
     timeToString(buffer, hours, minutes, seconds, getSetting(SETTING_TIMEFORMAT), 0);
-    DefineStatusMessage(buffer, 1, 0, 0);
+    drawRectangle(0, 0, DWIDTH, 22, COLOR_WHITE);
+    dtext(6, 6, C_BLACK, buffer);
     int r = doMenu(&menu);
     if(r == MENU_RETURN_EXIT) {
-      DefineStatusMessage((char*)"", 1, 0, 0);
       return;
     }
     else if(r == MENU_RETURN_SELECTION) break;
   }
   setSetting(SETTING_TIMEZONE, menu.selection-1, 1);
-  DefineStatusMessage((char*)"", 1, 0, 0);
 }

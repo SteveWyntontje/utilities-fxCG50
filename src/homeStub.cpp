@@ -57,6 +57,5 @@ void homeScreen(int isLocked) {
 
 void masterControl() {}
 void firstRunWizard() {}
-void RTCunadjustedWizard(int a, int b) { (void)a; (void)b; }
 int isBuildExpired() { return 0; }
 void buildExpiredScreen() {}

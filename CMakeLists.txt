@@ -21,6 +21,8 @@ set(SOURCES
   src/keyboardProvider.cpp
   src/settingsGUI.cpp
   src/selectorGUI.cpp
+  src/inputGUI.cpp
+  src/timeGUI.cpp
 )
 
 

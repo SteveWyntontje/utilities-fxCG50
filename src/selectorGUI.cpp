@@ -4,6 +4,8 @@
 
 #include "compat.hpp"
 #include "selectorGUI.hpp"
+#include "inputGUI.hpp"
+#include "timeGUI.hpp"
 #include "keyboardProvider.hpp"
 #include "timeProvider.hpp"
 #include "graphicsProvider.hpp"
@@ -34,7 +36,10 @@ int doSelector(Selector* selector) {
     if(selector->cycle == 1 || selector->value != selector->min)
       mPrintXY(5, 6, "v", TEXT_MODE_TRANSPARENT_BACKGROUND, TEXT_COLOR_PURPLE); //arrow down
     clearRow(5);
-    {
+    if(selector->type == SELECTORTYPE_LONGDATEFORMAT) {
+      drawRectangle(0, 4*24, DWIDTH, 24, COLOR_WHITE);
+      drawLongDate(4*24+4, selector->value, COLOR_BLACK, COLOR_WHITE);
+    } else {
       char buffer1[50];
       switch(selector->type) {
         case SELECTORTYPE_MONTH:
@@ -54,10 +59,6 @@ int doSelector(Selector* selector) {
           sprintf(buffer1, "%d", selector->value);
           strcat(buffer1, " Minute");
           if(selector->value != 1) strcat(buffer1, "s");
-          break;
-        case SELECTORTYPE_LONGDATEFORMAT:
-          // no preview until drawLongDate is ported
-          sprintf(buffer1, "Style %d", selector->value);
           break;
         default:
           sprintf(buffer1, "%d", selector->value);
@@ -83,6 +84,38 @@ int doSelector(Selector* selector) {
       case KEY_CTRL_EXIT:
         selector->value = initialValue;
         return SELECTOR_RETURN_EXIT;
+      case KEY_CHAR_0: case KEY_CHAR_1: case KEY_CHAR_2: case KEY_CHAR_3: case KEY_CHAR_4:
+      case KEY_CHAR_5: case KEY_CHAR_6: case KEY_CHAR_7: case KEY_CHAR_8: case KEY_CHAR_9:
+        if(selector->type != SELECTORTYPE_BACKLIGHT_DURATION &&
+           selector->type != SELECTORTYPE_LONGDATEFORMAT) {
+          int ndigits = 9;
+          if(selector->max && selector->max != -1) {
+            int v = selector->max;
+            for(ndigits = 0; v != 0; ndigits++) v /= 10;
+          }
+          char nvals[25] = "";
+          textInput input;
+          input.type = INPUTTYPE_NUMERIC;
+          input.charlimit = ndigits;
+          input.width = ndigits + 1;
+          input.x = 5;
+          input.y = 5;
+          input.key = key;
+          input.buffer = nvals;
+          clearRow(5);
+          if(selector->type == SELECTORTYPE_TIMEOUT_MINUTES)
+            mPrintXY(9, 5, "Minutes", TEXT_MODE_TRANSPARENT_BACKGROUND, TEXT_COLOR_BLACK);
+          int res = doTextInput(&input);
+          if(res == INPUT_RETURN_CONFIRM && strlen(nvals)) {
+            int nval = 0;
+            for(const char* p = nvals; *p; p++) nval = nval*10 + (*p - '0');
+            if(nval >= selector->min && (selector->max == -1 || nval <= selector->max)) {
+              selector->value = nval;
+              if(selector->type == SELECTORTYPE_INSTANT_RETURN) return SELECTOR_RETURN_INSTANT;
+            }
+          }
+        }
+        break;
     }
   }
   return SELECTOR_RETURN_EXIT;

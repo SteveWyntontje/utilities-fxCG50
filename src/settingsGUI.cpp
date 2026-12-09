@@ -5,6 +5,7 @@
 #include "settingsGUI.hpp"
 #include "menuGUI.hpp"
 #include "selectorGUI.hpp"
+#include "timeGUI.hpp"
 #include "settingsProvider.hpp"
 #include "keyboardProvider.hpp"
 #include "graphicsProvider.hpp"
@@ -73,8 +74,10 @@ static void settingsMenuBody() {
     else if(res == MENU_RETURN_SELECTION) {
       switch(menu.selection) {
         case 1:
+          setTimeScreen();
+          break;
         case 2:
-          notPorted(); // time and date entry
+          setDateScreen();
           break;
         case 3: // set time format
         { MenuItem menuitems[5];

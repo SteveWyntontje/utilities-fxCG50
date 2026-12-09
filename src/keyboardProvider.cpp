@@ -78,6 +78,9 @@ static int toCasioKey(key_event_t p) {
   return 0;
 }
 
+static key_event_t lastEvent;
+key_event_t getLastKeyEvent() { return lastEvent; }
+
 // Replaces GetKey: shows the screen, then waits for a key
 static int waitKey() {
   color_t* drawn = gint_vram;
@@ -88,6 +91,7 @@ static int waitKey() {
 
   key_event_t ev = getkey_opt(GETKEY_MOD_SHIFT | GETKEY_MOD_ALPHA | GETKEY_BACKLIGHT |
                               GETKEY_REP_ARROWS | GETKEY_POWEROFF, NULL);
+  lastEvent = ev;
   if(ev.key == KEY_MENU && !ev.shift) {
     gint_osmenu();
     return 0;
