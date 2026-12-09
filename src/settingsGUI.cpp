@@ -4,6 +4,7 @@
 
 #include "settingsGUI.hpp"
 #include "menuGUI.hpp"
+#include "selectorGUI.hpp"
 #include "settingsProvider.hpp"
 #include "keyboardProvider.hpp"
 #include "graphicsProvider.hpp"
@@ -20,7 +21,15 @@ static void notPorted() {
 inline static void lockSettingsMenu();
 inline static void homeSettingsMenu();
 
+void flushSettings();
+static void settingsMenuBody();
+
 void settingsMenu() {
+  settingsMenuBody();
+  flushSettings(); // save once, when leaving the menu
+}
+
+static void settingsMenuBody() {
   
   MenuItem menuitems[11];
   menuitems[0].text = (char*)"Set time";
@@ -141,7 +150,17 @@ void settingsMenu() {
           menuitems[8].value = !menuitems[8].value;
           setSetting(SETTING_SHOW_ADVANCED, menuitems[8].value, 1); 
           break;
-        case 10: // startup brightness
+        case 10: // set startup brightness
+        { Selector sel;
+          sel.title = (char*)"Set start brightness";
+          sel.value = getSetting(SETTING_STARTUP_BRIGHTNESS);
+          sel.min = 1;
+          sel.max = 250;
+          sel.type = SELECTORTYPE_STARTUP_BRIGHTNESS;
+          if(doSelector(&sel) == SELECTOR_RETURN_EXIT) continue;
+          setSetting(SETTING_STARTUP_BRIGHTNESS, sel.value, 1);
+          break;
+        }
         case 11: // about
           notPorted();
           break;
@@ -298,9 +317,19 @@ inline static void homeSettingsMenu() {
     else if(res == MENU_RETURN_SELECTION) {
       switch(menu.selection) {
         case 1: // clock type
-        case 2: // long date format
           notPorted();
           break;
+        case 2:
+        { Selector format;
+          format.title = (char*)"Set long date format";
+          format.value = getSetting(SETTING_LONGDATEFORMAT);
+          format.min = 0;
+          format.max = 9;
+          format.type = SELECTORTYPE_LONGDATEFORMAT;
+          if(doSelector(&format) == SELECTOR_RETURN_EXIT) continue;
+          setSetting(SETTING_LONGDATEFORMAT, format.value, 1);
+          break;
+        }
         case 3:
           menuitems[2].value = !menuitems[2].value;
           setSetting(SETTING_CLOCK_SECONDS, menuitems[2].value, 1);

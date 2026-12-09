@@ -11,6 +11,7 @@
 #define SETTINGS_PATH "/utilset.dat"
 
 static unsigned char settings[NUMBER_OF_SETTINGS+1];
+static int settingsDirty = 0;
 
 // Routines for accessing and setting settings
 // NOTE: directly accessing the settings array is strictly forbidden!
@@ -21,7 +22,14 @@ unsigned char getSetting(const int setting) {
 
 void setSetting(const int setting, const unsigned char value, const int autosave) {
   settings[setting] = value;
-  if (autosave) saveSettings();
+  // writing flash is slow and risky, so saves are deferred to flushSettings()
+  if (autosave) settingsDirty = 1;
+}
+
+void flushSettings() {
+  if (!settingsDirty) return;
+  settingsDirty = 0;
+  saveSettings();
 }
 
 // Routines for saving and loading settings
@@ -63,8 +71,15 @@ int loadSettings() { // returns 0 on success, 1 if settings were reset (first ru
 
 void saveSettings() {
   settings[SETTING_SELF_FILEVERSION] = SETTINGSFILE_VERSION;
-  unlink(SETTINGS_PATH); // may not exist yet
-  int fd = open(SETTINGS_PATH, O_WRONLY | O_CREAT, 0644);
+  // overwrite the existing file in place; only recreate it if that fails
+  int fd = open(SETTINGS_PATH, O_WRONLY);
+  if (fd >= 0) {
+    int n = write(fd, settings, sizeof(settings));
+    close(fd);
+    if (n == (int)sizeof(settings)) return;
+    unlink(SETTINGS_PATH);
+  }
+  fd = open(SETTINGS_PATH, O_WRONLY | O_CREAT, 0644);
   if (fd < 0) return;
   write(fd, settings, sizeof(settings));
   close(fd);

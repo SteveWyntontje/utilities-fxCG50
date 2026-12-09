@@ -22,6 +22,8 @@ extern jmp_buf utilities_return;
 extern color_t* VRAM_base;
 static int mGetKeyMode = MGETKEY_MODE_NORMAL;
 
+void flushSettings();
+
 static int toCasioKey(key_event_t p) {
   switch(p.key) {
     case KEY_F1: return KEY_CTRL_F1;
@@ -117,6 +119,7 @@ void mGetKey(int* key, int darkenStatus) {
     } else if (*key == KEY_CTRL_QUIT &&
                mGetKeyMode != MGETKEY_MODE_RESTRICT_RESTART &&
                mGetKeyMode != MGETKEY_MODE_RESTRICT_SETTINGS_RESTART) {
+      flushSettings();
       stopAndUninstallStubTimer();
       popAllMsgBoxes();
       mGetKeyMode = MGETKEY_MODE_NORMAL;

@@ -20,6 +20,7 @@ set(SOURCES
   src/menuGUI.cpp
   src/keyboardProvider.cpp
   src/settingsGUI.cpp
+  src/selectorGUI.cpp
 )
 
 
